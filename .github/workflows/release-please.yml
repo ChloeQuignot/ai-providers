@@ -7,14 +7,14 @@
 # opens the pull request; merging that pull request does nothing on its own, and
 # the second run is what tags the release and writes the GitHub release.
 #
-# That release is where this workflow stops. `publish.yml` takes the tag from
-# there, on the release event this one causes.
+# That release is where this workflow stops. The tag is the end product: users
+# pin it when installing from GitHub (`pi install git:<repo>@vX.Y.Z`).
 #
 # One secret, set in the repository settings: `RELEASE_PLEASE`, a personal
 # access token allowed to write contents and pull requests. The default
 # `GITHUB_TOKEN` does the same work, except that a push or a release made with
 # it starts no further workflow, which would leave the release pull request
-# with no checks on it and `publish.yml` waiting for an event that never comes.
+# with no checks on it.
 name: release-please
 
 on: workflow_dispatch

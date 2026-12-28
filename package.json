@@ -1,5 +1,5 @@
 {
-  "name": "@ai-for-dev/providers",
+  "name": "@chloequignot/ai-providers",
   "version": "0.4.1",
   "description": "Pi providers for the AI4Dev course models (ILaaS and Albert)",
   "keywords": [
@@ -9,13 +9,13 @@
     "llm"
   ],
   "license": "MIT",
-  "author": "AI-for-dev team",
+  "author": "CQ adapted from AI-for-dev team's code",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/AI-for-dev/providers.git"
+    "url": "git+https://github.com/ChloeQuignot/ai-providers.git"
   },
   "bugs": {
-    "url": "https://github.com/AI-for-dev/providers/issues"
+    "url": "https://github.com/ChloeQuignot/ai-providers/issues"
   },
   "type": "module",
   "files": [

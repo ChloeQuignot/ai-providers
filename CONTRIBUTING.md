@@ -1,7 +1,7 @@
-# Contributing to @ai-for-dev/providers
+# Contributing to @chloequignot/ai-providers
 
-This package adds two [Pi](https://pi.dev) providers for the AI4Dev course models:
-ILAAS (`ia4dev-ilaas`) and IA4Dev (`ia4dev-gricad`). The model list is read from the
+This package adds two [Pi](https://pi.dev) providers: ILaaS (`ilaas-aristote`) and
+Albert (`albert`). The model list is read from the
 servers; everything a model needs that the servers do not say is measured by hand and
 kept in one table.
 
@@ -106,7 +106,7 @@ A title looks like `feat: add GLM 5.3 on ILAAS`.
   the types, it does not compile them, so anything needing a real build step cannot run.
 - Match the surrounding code: tabs in the `.ts` files, two spaces in the JSON.
 
-## Releasing and publishing (maintainers)
+## Releasing (maintainers)
 
 The release takes two runs of the `release-please` workflow, which starts by hand and
 never on a merge:
@@ -114,19 +114,8 @@ never on a merge:
 1. Run `release-please`. It opens a pull request with the changelog and the new
    version, computed from the conventional commits landed since the last tag.
 2. Merge that pull request, then run `release-please` a second time. The second run
-   writes the tag and the GitHub release.
-3. The release event triggers `publish.yml`, which checks out the tag, re-runs the
-   checks, and uploads the tarball with `npm stage publish`. No npm token is involved:
-   the workflow authenticates to npm with the OIDC identity GitHub gives it
-   (trusted publishing), and the provenance attestation comes with it.
-4. The publish is **staged, not direct**: npm asks for proof of presence on a write to
-   this package, and a workflow has no second factor to offer. Approve the version from
-   a machine that can answer for a person: `npm stage list`, then
-   `npm stage approve <id>`. Nothing is installable until that is done.
-
-A failed publish can be redone without a new release: `publish` also runs on
-`workflow_dispatch`, with the tag as input.
+   writes the tag and the GitHub release. The tag is also the ref users pin when
+   installing from GitHub: `pi install git:github.com/ChloeQuignot/ai-providers@v0.5.0`.
 
 The repository needs the `RELEASE_PLEASE` secret (a GitHub token that can write
-contents and pull requests), and npm must declare this repository and `publish.yml` as
-the trusted publisher of `@ai-for-dev/providers`.
+contents and pull requests).
