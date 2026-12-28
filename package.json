@@ -1,7 +1,7 @@
 {
   "name": "@ai-for-dev/providers",
   "version": "0.4.1",
-  "description": "Pi providers for the AI4Dev course models (ILAAS and IA4Dev)",
+  "description": "Pi providers for the AI4Dev course models (ILaaS and Albert)",
   "keywords": [
     "pi",
     "pi-package",
