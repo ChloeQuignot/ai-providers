@@ -7,11 +7,15 @@ Providers [Pi](https://pi.dev). Le paquet ajoute deux fournisseurs de modèles :
 | `/login ilaas-aristote` | https://llm.aristote.education |
 | `/login albert` | https://albert.api.etalab.gouv.fr/v1 |
 
+Adapted from https://github.com/AI-for-dev/providers/ from AI-for-dev's team.
+
 ## Installation
 
 ```bash
-pi install npm:@ai-for-dev/providers
+pi install git:github.com/ChloeQuignot/ai-providers
 ```
+
+Sans référence, Pi clone le dépôt sur sa branche par défaut. On peut épingler une référence — `@main`, une branche, ou un tag de release (`@v1.0.0`) : `pi update --extensions` met alors le clone à jour sur cette référence, sans la déplacer.
 
 ## Utilisation
 
@@ -67,14 +71,3 @@ npm test
 ```
 
 Les tests tournent hors ligne : un faux `pi` et un `fetch` simulé remplacent Pi et les serveurs.
-
-## Publication
-
-La publication reprend le fonctionnement de `@ai-for-dev/combo` :
-
-1. Lancer le workflow `release-please` à la main. Il ouvre une pull request avec le `CHANGELOG.md` et la nouvelle version, calculés à partir des titres de commits (conventional commits).
-2. Fusionner cette pull request, puis relancer `release-please`. Ce second passage crée le tag et la release GitHub.
-3. La release déclenche `publish`, qui vérifie le code et envoie le paquet sur npm en mode « staged ».
-4. Approuver la version depuis une machine qui peut répondre à la double authentification : `npm stage list`, puis `npm stage approve <id>`.
-
-Le dépôt a besoin du secret `RELEASE_PLEASE` (un token GitHub qui peut écrire le contenu et les pull requests), et npm doit déclarer ce dépôt et `publish.yml` comme éditeur de confiance (trusted publisher) pour `@ai-for-dev/providers`.
