@@ -1,6 +1,6 @@
-# @ai-for-dev/providers
+# @ChloeQuignot/ai-providers
 
-Providers [Pi](https://pi.dev) pour la formation AI4Dev. Le paquet ajoute deux fournisseurs de modèles :
+Providers [Pi](https://pi.dev). Le paquet ajoute deux fournisseurs de modèles :
 
 | Commande | Serveur |
 |---|---|

@@ -1,14 +1,7 @@
-# The two checks every change has to pass. The suite is offline by construction:
-# a fake pi and a stubbed fetch stand in for Pi and the model servers, so there
-# is no network to flake and no key to hold.
-#
-# The environment is the one developers use locally: `pixi.toml` pins Node 24
-# and the lockfile, and `pixi run check` is the same command the setup section
-# of CONTRIBUTING.md runs, so a green check and a green local run are the same
-# claim. The action is pinned to a version because it is pre-v1.
 name: ci
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
   pull_request:
@@ -16,8 +9,6 @@ on:
 permissions:
   contents: read
 
-# A pull request supersedes its own earlier push, because only the last one is
-# being reviewed. A run on `main` is never superseded.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
