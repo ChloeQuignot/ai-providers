@@ -1,4 +1,5 @@
 node_modules/
+.pixi/
 *.tgz
 
 # Worktrees kept inside the repository, one directory per branch
