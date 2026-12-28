@@ -5,7 +5,7 @@
 [workspace]
 name = "ai-providers"
 version = "0.4.1"
-description = "Pi providers for the AI4Dev course models (ILAAS and IA4Dev)"
+description = "Pi providers for ILAAS and Albert (DINUM) APIs"
 channels = ["conda-forge"]
 platforms = ["linux-64", "osx-64", "osx-arm64", "win-64"]
 
@@ -22,3 +22,16 @@ typecheck = { cmd = "npm run typecheck", depends-on = ["install"] }
 test = { cmd = "npm test", depends-on = ["install"] }
 check = { cmd = "npm run typecheck && npm test", depends-on = ["install"] }
 export-models = { cmd = "npm run export-models", depends-on = ["install"] }
+
+[feature.lint.dependencies]
+pre-commit = ">=4.7.0,<5"
+
+# The task forwards its extra arguments, so this is the whole pre-commit CLI:
+#   pixi -e lint run pre-commit install --hook-type commit-msg
+#   pixi -e lint run pre-commit run --all-files
+[feature.lint.tasks]
+pre-commit = "pre-commit"
+
+[environments]
+default = { solve-group = "default" }
+lint = { features = ["lint"], solve-group = "default" }
