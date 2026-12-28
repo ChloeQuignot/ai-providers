@@ -21,7 +21,7 @@ fake `pi` and a stubbed `fetch` standing in for Pi and the model servers.
 With pixi:
 
 ```bash
-pixi install        # creates the environment (Node 24)
+pixi install        # creates the environments: default (Node 24) and lint (+pre-commit)
 pixi run install    # installs the npm dependencies (npm ci)
 pixi run check      # typecheck + tests, the same two checks CI runs
 ```
@@ -34,6 +34,22 @@ npm ci
 npm run typecheck   # strict tsc --noEmit
 npm test            # node --test over test/*.test.ts, offline
 ```
+
+### Pre-commit hooks (recommended)
+
+The same checks can run at commit time, so a bad commit never has to travel.
+`pre-commit` ships with the `lint` environment, so once `pixi install` has
+run:
+
+```bash
+pixi run -e lint pre-commit install --hook-type pre-commit --hook-type commit-msg
+```
+
+`check` is the same command CI runs. `commit-title` pre-checks the title
+locally; the `lint pr` job remains the final authority. The installed hooks
+call the `lint` environment's python directly, so they work from any shell as
+long as the environment exists. To run the hooks on demand without committing:
+`pixi run -e lint pre-commit run --all-files`.
 
 ## Project layout
 
@@ -72,10 +88,13 @@ Rules that keep the two faces of the table (the extension and the export) consis
 
 - Pull requests are **squashed**, so the pull request title becomes the commit title on
   `main` — and Release Please reads exactly those titles to build the changelog.
-- The title must be a **conventional commit**; the `lint pr` check enforces it.
-  `feat` and `fix` move the version number, the other types (`docs`, `test`, `refactor`,
-  `chore`, …) only land in the changelog.
-- The `ci` check runs `npm run typecheck` and `npm test`; both must pass.
+- The title must be a **conventional commit**; the `lint pr` check enforces it,
+  and the `commit-title` pre-commit hook pre-checks it locally. The accepted
+  types are `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`,
+  `style` and `test`: `feat` and `fix` move the version number, the rest only
+  land in the changelog.
+- The `ci` check runs `pixi run check` — `npm ci`, the typecheck and the tests;
+  both must pass.
 
 A title looks like `feat: add GLM 5.3 on ILAAS`.
 
