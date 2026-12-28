@@ -22,7 +22,7 @@ function exported(): Record<string, ExportedProvider> {
 }
 
 afterEach(() => {
-	delete process.env.IA4DEV_ILAAS_BASE_URL;
+	delete process.env.ILAAS_ARISTOTE_BASE_URL;
 });
 
 describe("models.json export", () => {
@@ -35,22 +35,22 @@ describe("models.json export", () => {
 		assert.deepEqual(
 			Object.entries(exported()).map(([id, p]) => [id, p.baseUrl, p.apiKey]),
 			[
-				["ia4dev-ilaas", "https://devllm.ilaas.fr/v1", "$ILAAS_API_KEY"],
-				["ia4dev-gricad", "https://ia4dev-owui.univ-grenoble-alpes.fr/api", "$GRICAD_API_KEY"],
+				["ilaas-aristote", "https://llm.aristote.education", "$ILAAS_API_KEY"],
+				["albert", "https://albert.api.etalab.gouv.fr/v1", "$ALBERT_API_KEY"],
 			],
 		);
 	});
 
 	it("takes the base URL from <ID>_BASE_URL", () => {
-		process.env.IA4DEV_ILAAS_BASE_URL = "https://llm.ilaas.fr/v1";
-		assert.equal(exported()["ia4dev-ilaas"]?.baseUrl, "https://llm.ilaas.fr/v1");
+		process.env.ILAAS_ARISTOTE_BASE_URL = "https://llm2.aristote.education";
+		assert.equal(exported()["ilaas-aristote"]?.baseUrl, "https://llm2.aristote.education");
 	});
 
 	it("lists every model of the table but the hidden ones", () => {
-		const ilaas = exported()["ia4dev-ilaas"]?.models.map((m) => m.id) ?? [];
-		assert.ok(ilaas.includes("gemma-4-31b"));
-		assert.ok(!ilaas.includes("llama-3.1-8b"));
-		assert.ok(!ilaas.includes("gpt-oss-120b"));
+		const albert = exported()["albert"]?.models.map((m) => m.id) ?? [];
+		assert.ok(albert.includes("gpt-oss-120b"));
+		assert.ok(albert.includes("deepseek-v4-flash-0731"));
+		assert.ok(!albert.includes("lightonocr-3-4b"));
 	});
 
 	it("describes each model exactly as the extension registers it", async () => {

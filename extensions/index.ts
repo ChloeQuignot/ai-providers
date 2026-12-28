@@ -46,37 +46,40 @@ export interface Endpoint {
 
 export const ENDPOINTS: Endpoint[] = [
 	{
-		id: "ia4dev-ilaas",
-		name: "ILAAS",
-		baseUrl: "https://devllm.ilaas.fr/v1",
+		id: "ilaas-aristote",
+		name: "ILaaS (aristote)",
+		baseUrl: "https://llm.aristote.education",
 		envVar: "ILAAS_API_KEY",
 		models: {
-			"scaleway/glm-5.2": { contextWindow: 256_000, maxTokens: 16_384, vision: false, thinking: "always" },
-			"scaleway/glm-5.3": { contextWindow: 256_000, maxTokens: 16_384, vision: false, thinking: "always" },
-			"scaleway/deepseek-v4.1-flash": { contextWindow: 256_000, maxTokens: 32_768, vision: true, thinking: "always" },
-			"scaleway/deepseek-v4-flash-0731": { contextWindow: 256_000, maxTokens: 32_768, vision: false, thinking: "always" },
-			// The same model as qwen-3.8-27b on IA4Dev, but Scaleway does not pass chat_template_kwargs
-			// to its template: it always reasons and no effort level changes how much.
-			"scaleway/qwen3.8-27b": { contextWindow: 262_144, maxTokens: 32_768, vision: true, thinking: "always" },
-			"qwen-3.6-35b-instruct": { contextWindow: 262_144, vision: true, thinking: "toggle" },
-			"gemma-4-31b": { contextWindow: 131_072, vision: true, thinking: "toggle" },
-			"llama-3.1-8b": { hidden: true },
-			"gpt-oss-120b": { hidden: true },
-			"mistral-small-4-119b": { contextWindow: 128_000, vision: true, thinking: "none" },
-			"mistral-medium-latest": { contextWindow: 128_000, vision: true, thinking: "none" },
+			// The load-balanced pool is heterogeneous: some backends render reasoning_effort
+			// into the chat template, some silently drop it.
+			"qwen-3.8-27b": { contextWindow: 256_000, vision: true, thinking: { low: "low", medium: "medium", high: "xhigh" } },
+			"gemma-4-31b": { contextWindow: 128_000, vision: true, thinking: "toggle" },
+			// chat_template_kwargs → 400 ("not supported for Mistral tokenizers"); the test image is silently dropped.
+			"mistral-small-4-119b": { contextWindow: 128_000, vision: false, thinking: "none" },
+			// Measured 2026-12-28: 102 500 tokens is OK, 112 500 fails. chat_template_kwargs → 500.
+			"mistral-medium-latest": { contextWindow: 102_500, vision: true, thinking: "none" },
 		},
 	},
 	{
-		id: "ia4dev-gricad",
-		name: "IA4Dev",
-		baseUrl: "https://ia4dev-owui.univ-grenoble-alpes.fr/api",
-		envVar: "GRICAD_API_KEY",
+		id: "albert",
+		name: "Albert (DINUM)",
+		baseUrl: "https://albert.api.etalab.gouv.fr/v1",
+		envVar: "ALBERT_API_KEY",
 		models: {
-			// The chat template accepts low, medium and xhigh (its default).
-			"qwen-3.8-27b": { contextWindow: 262_144, vision: true, thinking: { low: "low", medium: "medium", high: "xhigh" } },
-			// The deployed chat template accepts low, high (its default) and max, but not medium.
-			"ARES/DeepSeek-V4.1-Flash": { contextWindow: 1_048_576, vision: true, thinking: { low: "low", medium: "high", high: "max" } },
-			"gemma-4-31b": { contextWindow: 159_488, vision: true, thinking: "toggle" },
+			// bge-m3, bge-reranker-v2-m3 and whisper-large-v3 are dropped by the type filter: no entries.
+			// Mapping measured on GRICAD's ARES/DeepSeek-V4.1-Flash (same model family);
+			// Albert returned 503 on 2026-12-28, to be re-verified.
+			"deepseek-v4-flash-0731": { contextWindow: 131_072, thinking: { low: "low", medium: "high", high: "max" } },
+			// DINUM docs: enable_thinking toggles reasoning; the live probe was 503 on 2026-12-28, to be re-verified.
+			"gemma-4-31b-it": { contextWindow: 131_072, vision: true, thinking: "toggle" },
+			// No off switch: enable_thinking and reasoning_effort "none" are both ignored.
+			// Reasoning tokens count against the max_tokens budget (DINUM docs).
+			"gpt-oss-120b": { contextWindow: 131_072, thinking: "always" },
+			// An OCR pipeline, not a chat model.
+			"lightonocr-3-4b": { hidden: true },
+			// Vision per DINUM docs and its exact-RGB answer on the test image; a blue-square re-check is recommended.
+			"ministral-3-8b-instruct-2512": { contextWindow: 262_144, vision: true, thinking: "none" },
 		},
 	},
 ];
@@ -118,17 +121,25 @@ interface RemoteModel {
 	id: string;
 	// LiteLLM tags embedding and reranking models with a mode; they cannot chat.
 	mode?: string;
-	// vLLM reports max_model_len, LiteLLM max_input_tokens and max_output_tokens.
+	// Albert (DINUM) tags every model with a type; only text-generation can chat.
+	type?: string;
+	// vLLM reports max_model_len, LiteLLM max_input_tokens and max_output_tokens,
+	// Albert max_context_length.
 	max_model_len?: number;
 	max_input_tokens?: number;
 	max_output_tokens?: number;
+	max_context_length?: number;
 }
 
 export function toModel(endpoint: Endpoint, remote: RemoteModel): ChatModel {
 	const tuning = endpoint.models[remote.id] ?? {};
 	const reasoning = reasoningFor(tuning.thinking ?? "none");
 	const contextWindow =
-		tuning.contextWindow ?? remote.max_model_len ?? remote.max_input_tokens ?? DEFAULT_CONTEXT_WINDOW;
+		tuning.contextWindow ??
+		remote.max_model_len ??
+		remote.max_input_tokens ??
+		remote.max_context_length ??
+		DEFAULT_CONTEXT_WINDOW;
 	const maxTokens = tuning.maxTokens ?? remote.max_output_tokens ?? DEFAULT_MAX_TOKENS;
 	return {
 		id: remote.id,
@@ -167,7 +178,12 @@ async function fetchModels(endpoint: Endpoint, context: RefreshModelsContext): P
 	}
 	const body = (await response.json()) as { data?: RemoteModel[] };
 	return (body.data ?? [])
-		.filter((m) => typeof m.id === "string" && (m.mode === undefined || m.mode === "chat"))
+		.filter((m) => typeof m.id === "string")
+		// LiteLLM tags embedding and reranking models with a mode, Albert with a type;
+		// only chat models belong in a chat provider.
+		.filter(
+			(m) => (m.mode === undefined || m.mode === "chat") && (m.type === undefined || m.type === "text-generation"),
+		)
 		.filter((m) => !endpoint.models[m.id]?.hidden)
 		.map((m) => toModel(endpoint, m));
 }

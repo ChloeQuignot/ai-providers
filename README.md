@@ -4,8 +4,8 @@ Providers [Pi](https://pi.dev) pour la formation AI4Dev. Le paquet ajoute deux f
 
 | Commande | Serveur |
 |---|---|
-| `/login ia4dev-ilaas` | https://devllm.ilaas.fr/v1 |
-| `/login ia4dev-gricad` | https://ia4dev-owui.univ-grenoble-alpes.fr/api |
+| `/login ilaas-aristote` | https://llm.aristote.education |
+| `/login albert` | https://albert.api.etalab.gouv.fr/v1 |
 
 ## Installation
 
@@ -16,29 +16,31 @@ pi install npm:@ai-for-dev/providers
 ## Utilisation
 
 1. Lancez `pi`.
-2. Tapez `/login ia4dev-ilaas` (ou `/login ia4dev-gricad`) et collez votre clé API.
+2. Tapez `/login ilaas-aristote` (ou `/login albert`) et collez votre clé API.
 3. Choisissez un modèle avec `/model`.
 
 La liste des modèles est lue sur le serveur (`GET /models`) avec votre clé. Elle se met à jour au démarrage, à l'ouverture de `/model` et après `/login`.
 
-Vous pouvez aussi fournir la clé par variable d'environnement : `ILAAS_API_KEY` ou `GRICAD_API_KEY`.
+Vous pouvez aussi fournir la clé par variable d'environnement : `ILAAS_API_KEY` ou `ALBERT_API_KEY`.
 
 ## Changer d'URL
 
-`IA4DEV_ILAAS_BASE_URL` et `IA4DEV_GRICAD_BASE_URL` remplacent l'URL par défaut.
+`ILAAS_ARISTOTE_BASE_URL` et `ALBERT_BASE_URL` remplacent l'URL par défaut.
 
 ## Réglages des modèles
 
 `extensions/index.ts` contient, pour chaque serveur, une table des modèles connus : taille du contexte, sortie maximale, lecture d'images et gestion du raisonnement. Ces valeurs ont été mesurées sur les serveurs. Le raisonnement peut être :
 
-- réglable par niveau : Pi propose `off`, `low`, `medium` et `high`, et envoie `enable_thinking` et `reasoning_effort` dans `chat_template_kwargs`. La table donne la valeur à envoyer pour chaque niveau, car chaque modèle a son vocabulaire (`xhigh` pour Qwen 3.8, `max` pour DeepSeek V4.1) ;
+- réglable par niveau : Pi propose `off`, `low`, `medium` et `high`, et envoie `enable_thinking` et `reasoning_effort` dans `chat_template_kwargs`. La table donne la valeur à envoyer pour chaque niveau, car chaque modèle a son vocabulaire (`xhigh` pour Qwen 3.8, `max` pour DeepSeek V4) ;
 - activable (`toggle`) : le modèle ne sait que réfléchir ou non. Pi propose `off` et `high`, et passe par `chat_template_kwargs.enable_thinking` ;
 - permanent (`always`) : Pi ne propose que `high` ;
 - absent (`none`) : Pi n'envoie aucun paramètre de raisonnement.
 
-Seuls `qwen-3.8-27b` et `ARES/DeepSeek-V4.1-Flash` sur IA4Dev lisent un niveau d'effort dans leur modèle de chat. Ceux de Qwen 3.6 et de Gemma 4 ne connaissent que `enable_thinking`. Sur ILAAS, `scaleway/qwen3.8-27b` est le même modèle que `qwen-3.8-27b`, mais Scaleway ne transmet pas `chat_template_kwargs` : il réfléchit toujours, quel que soit le niveau demandé.
+Sur ILaaS (aristote), `qwen-3.8-27b` lit un niveau d'effort, mais le serveur répartit les requêtes entre plusieurs backend dont certains ignorent `reasoning_effort` : le niveau demandé n'a pas toujours l'effet attendu. `gemma-4-31b` ne connaît que `enable_thinking`. Les deux Mistral ne prennent aucun paramètre de raisonnement (`chat_template_kwargs` fait échouer la requête), et `mistral-small-4-119b` ignore silencieusement les images. `mistral-medium-latest` lit les images, mais cette instance le limite à 102 500 tokens de contexte.
 
-Un modèle marqué `hidden: true` n'apparaît pas, même si le serveur le liste. Un modèle qui n'est pas dans la table reste utilisable. Il prend la taille de contexte donnée par le serveur (128 000 tokens à défaut), 32 768 tokens de sortie, sans images ni raisonnement.
+Sur Albert (DINUM), `deepseek-v4-flash-0731` lit `reasoning_effort` avec le vocabulaire `low`, `high` et `max` (mesuré sur le même modèle chez GRICAD ; le modèle était indisponible sur Albert lors du mesurage). `gemma-4-31b-it` ne connaît que `enable_thinking`. `gpt-oss-120b` réfléchit toujours : ni `enable_thinking` ni `reasoning_effort: "none"` ne désactivent le raisonnement, et les tokens de raisonnement comptent dans le budget `max_tokens`. `ministral-3-8b-instruct-2512` lit les images et ne raisonne pas. `lightonocr-3-4b` est un modèle d'OCR et non un chat : il est masqué.
+
+Les modèles d'embedding, de reranking et de transcription listés par les serveurs sont exclus (`mode` chez ILaaS, `type` chez Albert). Un modèle qui n'est pas dans la table reste utilisable. Il prend la taille de contexte donnée par le serveur (`max_model_len`, `max_input_tokens` ou `max_context_length`, 128 000 tokens à défaut) et 32 768 tokens de sortie, sans images ni raisonnement.
 
 ## Exporter un `models.json`
 
@@ -49,7 +51,7 @@ npm ci
 npm run export-models -- chemin/vers/models.json   # sans chemin, le fichier sort sur stdout
 ```
 
-L'export lit seulement la table de `extensions/index.ts`, sans appeler les serveurs : une même version du paquet écrit toujours le même fichier. Les modèles marqués `hidden` sont exclus, et un modèle sans `contextWindow` dans la table fait échouer l'export. Les clés restent des références (`$ILAAS_API_KEY`, `$GRICAD_API_KEY`) que pi lit dans l'environnement. `IA4DEV_ILAAS_BASE_URL` et `IA4DEV_GRICAD_BASE_URL` changent l'URL écrite, comme pour l'extension.
+L'export lit seulement la table de `extensions/index.ts`, sans appeler les serveurs : une même version du paquet écrit toujours le même fichier. Les modèles marqués `hidden` sont exclus, et un modèle sans `contextWindow` dans la table fait échouer l'export. Les clés restent des références (`$ILAAS_API_KEY`, `$ALBERT_API_KEY`) que pi lit dans l'environnement. `ILAAS_ARISTOTE_BASE_URL` et `ALBERT_BASE_URL` changent l'URL écrite, comme pour l'extension.
 
 ## Limites
 
