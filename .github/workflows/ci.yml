@@ -1,6 +1,11 @@
 # The two checks every change has to pass. The suite is offline by construction:
 # a fake pi and a stubbed fetch stand in for Pi and the model servers, so there
 # is no network to flake and no key to hold.
+#
+# The environment is the one developers use locally: `pixi.toml` pins Node 24
+# and the lockfile, and `pixi run check` is the same command the setup section
+# of CONTRIBUTING.md runs, so a green check and a green local run are the same
+# claim. The action is pinned to a version because it is pre-v1.
 name: ci
 
 on:
@@ -22,10 +27,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: prefix-dev/setup-pixi@v0.11.4
         with:
-          node-version: "24"
-          cache: npm
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
+          pixi-version: v0.86.0
+          cache: true
+      - run: pixi run check
